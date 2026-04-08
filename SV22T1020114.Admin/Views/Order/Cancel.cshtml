@@ -1,0 +1,75 @@
+﻿@model int?
+@{
+    Layout = null;
+}
+<form asp-area="Admin" asp-controller="Order" asp-action="Cancel" method="post" class="cancel-form ajax-modal-form">
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="id" value="@Model" />
+
+    <div class="modal-header text-bg-warning">
+        <strong class="modal-title">
+            Xác nhận hủy đơn hàng
+        </strong>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+    </div>
+
+    <div class="modal-body">
+        <div class="alert alert-warning d-flex align-items-center">
+            <i class="bi bi-info-circle me-2"></i>
+            Bạn có thực sự muốn hủy đơn hàng này hay không?
+        </div>
+        <div id="cancelResult" class="modal-result mt-2"></div>
+    </div>
+
+    <div class="modal-footer">
+        <button type="submit" class="btn btn-primary">
+            <i class="bi bi-check"></i> Chấp nhận
+        </button>
+        <button type="button"
+                class="btn btn-secondary"
+                data-bs-dismiss="modal">
+            Đóng
+        </button>
+    </div>
+</form>
+
+<script>
+    (function () {
+        var modalEl = document.getElementById('dialogModal');
+        var form = document.querySelector('#dialogModal .modal-content form.cancel-form') || document.querySelector('form.cancel-form');
+        if (!form) return;
+
+        form.addEventListener('submit', function (e) {
+            e.preventDefault();
+            var submitBtn = form.querySelector('button[type=submit]');
+            var resultEl = document.getElementById('cancelResult');
+            submitBtn.disabled = true;
+            var originalHtml = submitBtn.innerHTML;
+            submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Đang xử lý';
+
+            var formData = new FormData(form);
+
+            fetch(form.action, {
+                method: 'POST',
+                body: formData,
+                credentials: 'same-origin'
+            })
+            .then(function (res) { return res.json(); })
+            .then(function (data) {
+                if (data && data.Code && data.Code > 0) {
+                    try { var modalInstance = bootstrap.Modal.getInstance(modalEl); if (modalInstance) modalInstance.hide(); } catch { }
+                    setTimeout(function () { location.reload(); }, 250);
+                } else {
+                    resultEl.innerHTML = '<div class="alert alert-danger">' + (data?.Message || 'Xử lý không thành công') + '</div>';
+                }
+            })
+            .catch(function () {
+                resultEl.innerHTML = '<div class="alert alert-danger">Lỗi khi gửi yêu cầu</div>';
+            })
+            .finally(function () {
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = originalHtml;
+            });
+        });
+    })();
+</script>

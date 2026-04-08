@@ -1,0 +1,421 @@
+﻿@model SV22T1020114.Models.Sales.OrderViewInfo
+@{
+    ViewBag.Title = "Chi tiết đơn hàng";
+    int stt = 0;
+    decimal sumPrice = 0;
+    // var productID = ViewBag.ProductID;
+    var details = ViewBag.Details as 
+    System.Collections.Generic.List<SV22T1020114.Models.Sales.OrderDetailViewInfo> ?? 
+    new System.Collections.Generic.List<SV22T1020114.Models.Sales.OrderDetailViewInfo>();
+}
+
+@section PageToolBar {
+    <div class="btn-group">
+        <button type="button"
+                class="btn btn-primary dropdown-toggle"
+                data-bs-toggle="dropdown">
+            <i class="bi bi-gear me-1"></i>
+            Xử lý đơn hàng
+        </button>
+        <ul class="dropdown-menu">
+            <li><a class="dropdown-item open-modal" asp-area="Admin" asp-controller="Order" asp-action="AcceptModal" asp-route-id="@Model.OrderID">Duyệt đơn hàng</a></li>
+            <li><a class="dropdown-item open-modal" asp-area="Admin" asp-controller="Order" asp-action="ShippingModal" asp-route-id="@Model.OrderID">Chuyển giao hàng</a></li>
+            <li><a class="dropdown-item open-modal" asp-area="Admin" asp-controller="Order" asp-action="FinishModal" asp-route-id="@Model.OrderID">Hoàn tất đơn hàng</a></li>
+            <li><hr class="dropdown-divider"></li>
+            <li><a class="dropdown-item text-danger open-modal" asp-area="Admin" asp-controller="Order" asp-action="CancelModal" asp-route-id="@Model.OrderID">Hủy đơn hàng</a></li>
+            <li><a class="dropdown-item text-danger open-modal" asp-area="Admin" asp-controller="Order" asp-action="RejectModal" asp-route-id="@Model.OrderID">Từ chối đơn hàng</a></li>
+        </ul>
+    </div>
+
+    <a asp-area="Admin" asp-controller="Order" asp-action="DeleteModal" asp-route-id="@Model.OrderID"
+       class="btn btn-danger ms-1 open-modal">
+        <i class="bi bi-trash"></i>
+        Xóa
+    </a>
+
+    <a href="~/Order" class="btn btn-secondary ms-1">
+        <i class="bi bi-arrow-left"></i>
+        Quay lại
+    </a>
+}
+
+<!-- TRẠNG THÁI ĐƠN HÀNG -->
+@{
+    // Determine alert style, icon and message based on order status
+    var alertClass = "alert-secondary";
+    var iconClass = "bi-info-circle";
+    string statusMessage = Model.Status.GetDescription();
+    DateTime? ts = null;
+
+    switch (Model.Status)
+    {
+        case SV22T1020114.Models.Sales.OrderStatusEnum.New:
+            alertClass = "alert-warning";
+            iconClass = "bi-hourglass-split";
+            ts = Model.OrderTime;
+            statusMessage = $"Chờ xử lý (ngày lập: {(ts.HasValue ? ts.Value.ToString("dd/MM/yyyy HH:mm") : "không rõ")})";
+            break;
+        case SV22T1020114.Models.Sales.OrderStatusEnum.Accepted:
+            alertClass = "alert-info";
+            iconClass = "bi-person-check";
+            ts = Model.AcceptTime ?? Model.OrderTime;
+            statusMessage = $"Đã duyệt lúc {(ts.HasValue ? ts.Value.ToString("dd/MM/yyyy HH:mm") : "không rõ")}";
+            break;
+        case SV22T1020114.Models.Sales.OrderStatusEnum.Shipping:
+            alertClass = "alert-primary";
+            iconClass = "bi-truck";
+            ts = Model.ShippedTime ?? Model.AcceptTime ?? Model.OrderTime;
+            statusMessage = $"Đang giao (bắt đầu: {(ts.HasValue ? ts.Value.ToString("dd/MM/yyyy HH:mm") : "không rõ")})";
+            break;
+        case SV22T1020114.Models.Sales.OrderStatusEnum.Completed:
+            alertClass = "alert-success";
+            iconClass = "bi-check-circle-fill";
+            ts = Model.FinishedTime ?? Model.ShippedTime ?? Model.AcceptTime ?? Model.OrderTime;
+            statusMessage = $"Đã hoàn tất lúc {(ts.HasValue ? ts.Value.ToString("dd/MM/yyyy HH:mm") : "không rõ")}";
+            break;
+        case SV22T1020114.Models.Sales.OrderStatusEnum.Cancelled:
+        case SV22T1020114.Models.Sales.OrderStatusEnum.Rejected:
+            alertClass = "alert-danger";
+            iconClass = "bi-x-circle";
+            // try finished, accept or order time as fallback
+            ts = Model.FinishedTime ?? Model.AcceptTime ?? Model.OrderTime;
+            statusMessage = Model.Status == SV22T1020114.Models.Sales.OrderStatusEnum.Cancelled
+                ? $"Đã hủy lúc {(ts.HasValue ? ts.Value.ToString("dd/MM/yyyy HH:mm") : "không rõ")}"
+                : $"Đã từ chối lúc {(ts.HasValue ? ts.Value.ToString("dd/MM/yyyy HH:mm") : "không rõ")}";
+            break;
+        default:
+            alertClass = "alert-secondary";
+            iconClass = "bi-question-circle";
+            statusMessage = Model.Status.GetDescription();
+            break;
+    }
+}
+
+<div class="alert @alertClass d-flex align-items-center mb-3">
+    <i class="bi @iconClass fs-4 me-2"></i>
+    <div>
+        <strong>Trạng thái đơn hàng:</strong>
+        @statusMessage
+    </div>
+</div>
+
+<!-- THÔNG TIN ĐƠN HÀNG -->
+<div class="card card-primary card-outline mb-3">
+    <div class="card-header">
+        <h5 class="card-title mb-0">
+            <i class="bi bi-receipt me-2"></i>
+            Thông tin đơn hàng
+        </h5>
+    </div>
+
+    <div class="card-body ps-4 pe-4">
+        <div class="row mb-2">
+            <div class="col-md-3 fw-bold">Mã đơn hàng</div>
+            <div class="col-md-3">@Model.OrderID</div>
+
+            <div class="col-md-3 fw-bold">Ngày lập</div>
+            <div class="col-md-3">@Model.OrderTime</div>
+        </div>
+
+        <div class="row">
+            <div class="col-md-3 fw-bold">Nhân viên phụ trách</div>
+            <div class="col-md-3">@Model.EmployeeName</div>
+
+            <div class="col-md-3 fw-bold">Ngày nhận đơn</div>
+            <div class="col-md-3">@Model.AcceptTime</div>
+        </div>
+    </div>
+</div>
+
+<!-- THÔNG TIN KHÁCH HÀNG -->
+<div class="card card-info card-outline mb-3">
+    <div class="card-header">
+        <h5 class="card-title mb-0">
+            <i class="bi bi-person me-2"></i>
+            Thông tin khách hàng
+        </h5>
+    </div>
+
+    <div class="card-body ps-4 pe-4">
+        <div class="row mb-2">
+            <div class="col-md-3 fw-bold">Khách hàng</div>
+            <div class="col-md-3">@Model.CustomerName</div>
+
+            <div class="col-md-3 fw-bold">Tên giao dịch</div>
+            <div class="col-md-3">@Model.CustomerContactName</div>
+        </div>
+
+        <div class="row mb-2">
+            <div class="col-md-3 fw-bold">Email</div>
+            <div class="col-md-9">@Model.CustomerEmail</div>
+        </div>
+
+        <div class="row">
+            <div class="col-md-3 fw-bold">Địa chỉ</div>
+            <div class="col-md-9">@Model.CustomerAddress</div>
+        </div>
+    </div>
+</div>
+
+<!-- THÔNG TIN GIAO HÀNG -->
+<div class="card card-success card-outline mb-3">
+    <div class="card-header">
+        <h5 class="card-title mb-0">
+            <i class="bi bi-truck me-2"></i>
+            Thông tin giao hàng
+        </h5>
+    </div>
+
+    <div class="card-body ps-4 pe-4">
+        <div class="row mb-2">
+            <div class="col-md-3 fw-bold">Người giao hàng</div>
+            <div class="col-md-3">@Model.ShipperName</div>
+
+            <div class="col-md-3 fw-bold">Điện thoại</div>
+            <div class="col-md-3">@Model.ShipperPhone</div>
+        </div>
+
+        <div class="row mb-2">
+            <div class="col-md-3 fw-bold">Địa chỉ giao hàng</div>
+            <div class="col-md-9">@Model.DeliveryAddress</div>
+        </div>
+
+        <div class="row">
+            <div class="col-md-3 fw-bold">Tỉnh / Thành</div>
+            <div class="col-md-9">@Model.DeliveryProvince</div>
+        </div>
+    </div>
+</div>
+
+<!-- DANH SÁCH MẶT HÀNG -->
+<div class="card card-secondary card-outline">
+    <div class="card-header">
+        <h5 class="card-title mb-0">
+            <i class="bi bi-box-seam me-2"></i>
+            Danh sách mặt hàng
+        </h5>
+    </div>
+
+    <div class="card-body table-responsive">
+        <table class="table table-bordered table-hover align-middle">
+            <thead class="table-secondary text-center">
+                <tr>
+                    <th>STT</th>
+                    <th>Tên hàng</th>
+                    <th>ĐVT</th>
+                    <th>Số lượng</th>
+                    <th>Giá</th>
+                    <th>Thành tiền</th>
+                    <th style="width:90px"></th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (details.Count == 0)
+                {
+                    <tr>
+                        <td colspan="7" class="text-center">Không có mặt hàng</td>
+                    </tr>
+                }
+                else
+                {
+                    foreach (var item in details)
+                    {
+                        stt += 1;
+                        sumPrice += item.TotalPrice;
+                        <tr data-productid='@item.ProductID'>
+                            <td class="text-center">@stt</td>
+                            <td>@item.ProductName</td>
+                            <td class="text-center">@item.Unit</td>
+                            <td class="text-center">@item.Quantity</td>
+                            <td class="text-end">@item.SalePrice.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("vi-VN"))</td>
+                            <td class="text-end">@item.TotalPrice.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("vi-VN"))</td>
+                            <td class="text-end">
+                                <a href="~/Order/EditOrderDetail?orderID=@item.OrderID&productId=@item.ProductID" class="btn btn-sm btn-primary open-modal" onclick="openModal(event,this)">
+                                    <i class="bi bi-pencil"></i>
+                                </a>
+                                <a href="~/Order/DeleteOrderDetail?orderID=@item.OrderID&productId=@item.ProductID" class="btn btn-sm btn-danger open-modal" onclick="openModal(event,this)">
+                                    <i class="bi bi-trash"></i>
+                                </a>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+            <tfoot>
+                <tr>
+                    <th colspan="5" class="text-end">Tổng cộng</th>
+                    <th class="text-end">@sumPrice.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("vi-VN"))</th>
+                    <th></th>
+                </tr>
+            </tfoot>
+        </table>
+    </div>
+</div>
+
+@section Styles {
+    <style>
+        .card-body .row {
+            border-bottom: 1px dotted #646464;
+        }
+    </style>
+}
+@section Scripts {
+    <script>
+
+        // order status from server
+        const orderStatus = '@Model.Status';
+
+        function confirmDeleteOrderDetail(orderID, productID) {
+
+            const formData = new URLSearchParams();
+            formData.append("orderID", orderID);
+            formData.append("productID", productID);
+
+            fetch('/Order/DeleteOrderDetail', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded'
+                },
+                body: formData
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.code === 1) {
+                    // remove row from table
+                    const row = document.querySelector(`tr[data-productid='${productID}']`);
+                    if (row) row.remove();
+
+                    // update footer total
+                    updateFooterTotal();
+
+                    // close modal if open
+                    const modal = document.getElementById('dialogModal');
+                    if (modal) {
+                        const instance = bootstrap.Modal.getInstance(modal);
+                        if (instance) instance.hide();
+                    }
+
+                    // show success message
+                    alert(data.message || 'Xóa mặt hàng thành công');
+                } else {
+                    // show failure message
+                    alert(data.message || 'Xóa thất bại');
+                }
+            })
+            .catch(err => {
+                console.error(err);
+                alert('Lỗi khi xóa!');
+            });
+        }
+
+         function editOrderDetail(orderID, productID) {
+            // check permission: only allow when order is New
+            if (orderStatus !== 'New') {
+                alert('Không được phép chỉnh sửa mặt hàng khi đơn hàng không ở trạng thái Chờ duyệt');
+                return false;
+            }
+
+            // 'form' is the second argument passed from onsubmit in the partial view
+            event.preventDefault();
+            const form = arguments[1];
+
+            const formData = new FormData(form);
+
+            // fix format tiền
+            const priceInput = form.querySelector("[name='SalePrice']");
+            if (priceInput) {
+                let price = priceInput.value;
+                price = price.replace(/\./g, "").replace(",", ".");
+                formData.set("SalePrice", price);
+            }
+
+            fetch('/Order/EditOrderDetail', {
+                method: 'POST',
+                body: formData
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.code === 1) {
+
+                    const productID = formData.get("ProductID");
+                    const quantity = parseInt(formData.get("Quantity"));
+                    const price = parseFloat(formData.get("SalePrice"));
+
+                    const row = document.querySelector(`tr[data-productid='${productID}']`);
+
+                    if (row) {
+                        // cập nhật số lượng
+                        row.children[3].innerText = quantity;
+
+                        // cập nhật giá (format consistent)
+                        row.children[4].innerText = formatNumber(price);
+
+                        // cập nhật thành tiền
+                        row.children[5].innerText = formatNumber(quantity * price);
+                    }
+
+                    // update footer total
+                    updateFooterTotal();
+
+                    // đóng modal
+                    const modal = document.getElementById('dialogModal');
+                    if (modal) {
+                        const instance = bootstrap.Modal.getInstance(modal);
+                        if (instance) instance.hide();
+                    }
+
+                    alert(data.message || 'Cập nhật thành công');
+                } else {
+                    alert(data.message || 'Không thể cập nhật');
+                }
+            })
+            .catch(err => {
+                console.error(err);
+                alert("Lỗi cập nhật!");
+            });
+
+            return false;
+        }
+
+        function updateFooterTotal() {
+            let total = 0;
+            document.querySelectorAll('tbody tr[data-productid]').forEach(r => {
+                const priceText = r.children[5].innerText;
+                const v = parseNumber(priceText) || 0;
+                total += v;
+            });
+            // update the last footer cell with the total amount (avoid replacing the "Tổng cộng" label)
+            const footerCells = document.querySelectorAll('tfoot tr th.text-end');
+            if (footerCells.length > 0) {
+                const target = footerCells[footerCells.length - 1];
+                if (target) target.innerText = formatNumber(total);
+            }
+
+            // update STT (row numbers)
+            let idx = 1;
+            document.querySelectorAll('tbody tr[data-productid]').forEach(r => {
+                const cell = r.querySelector('td.text-center');
+                if (cell) {
+                    cell.innerText = idx++;
+                }
+            });
+        }
+
+        function formatNumber(value) {
+            // Vietnamese format with thousand separator and no decimals
+            return new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 0 }).format(value);
+        }
+
+        function parseNumber(text) {
+            if (!text) return 0;
+            // remove non-number characters except comma and dot
+            const cleaned = text.replace(/[^0-9,\.]/g, '');
+            // if contains dot as thousand sep and comma as decimal, normalize
+            // replace dots, then replace comma with dot
+            const normalized = cleaned.replace(/\./g, '').replace(/,/g, '.');
+            return parseFloat(normalized);
+        }
+
+    </script>
+}
+

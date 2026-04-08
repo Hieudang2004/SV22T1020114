@@ -1,0 +1,66 @@
+﻿@{
+    Layout = "_Layout";
+    ViewData["Title"] = "Home";
+}
+<div class="container-fluid pt-4 pb-5 px-4">
+    @* @if (!(User?.Identity?.IsAuthenticated ?? false))
+    {
+        <div class="row">
+            <div class="col-12 text-center py-3">
+                <p class="mb-0">
+                    Please <a asp-controller="Account" asp-action="Login">sign in</a> to see personalized suggestions and featured products.
+                </p>
+            </div>
+        </div>
+    } *@
+
+    <div class="row">
+        <div class="col-12">
+            <div class="card mb-4">
+                <div class="card-header fw-semibold">Gợi ý cho bạn</div>
+                <div class="card-body p-3">
+                    <div id="suggestContainer">
+                        <div class="text-center py-5">
+                            <div class="spinner-border text-secondary" role="status"><span class="visually-hidden">Loading...</span></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header fw-semibold">Sản phẩm nổi bật</div>
+                <div class="card-body p-3">
+                    <div id="hotContainer">
+                        <div class="text-center py-4">
+                            <div class="spinner-border text-secondary" role="status"><span class="visually-hidden">Loading...</span></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        async function loadPartial(url, containerId) {
+            try {
+                const res = await fetch(url, { credentials: 'same-origin' });
+                if (!res.ok) {
+                    throw new Error('Network response not ok: ' + res.status);
+                }
+                const html = await res.text();
+                document.getElementById(containerId).innerHTML = html;
+            } catch (err) {
+                document.getElementById(containerId).innerHTML = '<div class="text-danger p-3">Không thể tải dữ liệu.</div>';
+                console.error(err);
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', function () {
+            // load partials for everyone; controllers return generic lists for anonymous users
+            loadPartial('/Product/Suggest', 'suggestContainer');
+            loadPartial('/Product/Hot', 'hotContainer');
+        });
+    </script>
+}

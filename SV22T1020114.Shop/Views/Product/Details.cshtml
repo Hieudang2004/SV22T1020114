@@ -1,0 +1,124 @@
+﻿@model SV22T1020114.Shop.Controllers.ProductDetailController
+@{
+    Layout = "_Layout";
+}
+
+<div class="container py-4">
+    <div class="row">
+        <div class="col-md-6">
+            <div class="card mb-3">
+                <div class="card-body text-center">
+                    <img id="mainPhoto"
+                         src="~/images/products/@(string.IsNullOrEmpty(Model.Product.Photo) ? "nophoto.png" : Model.Product.Photo)"
+                         alt="@Model.Product.ProductName"
+                         class="img-fluid img-thumbnail"
+                         style="max-height:420px; width:auto;" />
+                </div>
+                @if (Model.Photos != null && Model.Photos.Any())
+                {
+                    <div class="card-footer">
+                        <div class="d-flex flex-wrap gap-2 justify-content-center">
+                            @foreach (var p in Model.Photos.OrderBy(x => x.DisplayOrder))
+                            {
+                                <img src="~/images/products/@p.Photo"
+                                     alt="@p.Description"
+                                     class="img-thumbnail"
+                                     style="height:72px; cursor:pointer;"
+                                     onclick="document.getElementById('mainPhoto').src='/images/products/@p.Photo';" />
+                            }
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+
+        <div class="col-md-6">
+            <h3 class="mb-1">@Model.Product.ProductName</h3>
+            <div class="text-muted mb-2">@Model.Product.CategoryName ?? "" @if(!string.IsNullOrEmpty(Model.Product.SupplierName)){ <span>&middot; @Model.Product.SupplierName</span> }</div>
+
+            <div class="mb-3">
+                <span class="h4 text-danger">@Model.Product.Price.ToString("N0")</span>
+                <small class="text-muted"> / @Model.Product.Unit</small>
+            </div>
+
+            <div class="mb-3">
+                <p class="mb-0">@Html.Raw(Model.Product.ProductDescription ?? "")</p>
+            </div>
+
+            <div class="mb-4">
+                <label class="form-label fw-semibold">Số lượng</label>
+                <div class="input-group" style="max-width:180px;">
+                    <button class="btn btn-outline-secondary" type="button" onclick="decreaseQty()">-</button>
+                    <input id="qty" type="number" value="1" min="1" class="form-control text-end" />
+                    <button class="btn btn-outline-secondary" type="button" onclick="increaseQty()">+</button>
+                </div>
+            </div>
+
+            <div class="mb-4">
+                <button class="btn btn-primary btn-lg" onclick="addToCart(@Model.Product.ProductID)">
+                    <i class="bi bi-cart-plus"></i> Thêm vào giỏ
+                </button>
+                <a class="btn btn-outline-secondary ms-2" href="~/">
+                    Tiếp tục mua sắm
+                </a>
+            </div>
+
+            @if (Model.Attributes != null && Model.Attributes.Any())
+            {
+                <div class="card">
+                    <div class="card-header fw-semibold">Chi tiết</div>
+                    <div class="card-body p-0">
+                        <table class="table table-sm mb-0">
+                            <tbody>
+                                @foreach (var a in Model.Attributes.OrderBy(x => x.DisplayOrder))
+                                {
+                                    <tr>
+                                        <th style="width:35%;">@a.AttributeName</th>
+                                        <td>@a.AttributeValue</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function increaseQty() {
+            var el = document.getElementById('qty');
+            el.value = Math.max(1, parseInt(el.value || '1') + 1);
+        }
+        function decreaseQty() {
+            var el = document.getElementById('qty');
+            el.value = Math.max(1, parseInt(el.value || '1') - 1);
+        }
+        function addToCart(productId) {
+            var qty = parseInt(document.getElementById('qty').value || '1');
+            fetch('/Cart/Add', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8',
+                    'X-Requested-With': 'XMLHttpRequest'
+                },
+                body: new URLSearchParams({ id: productId, quantity: qty })
+            })
+            .then(response => {
+                return response.json().catch(() => null);
+            })
+            .then(data => {
+                if (data && data.success) {
+                    alert('Đã thêm vào giỏ hàng');
+                } else {
+                    alert('Không thể thêm vào giỏ hàng');
+                }
+            })
+            .catch(() => {
+                alert('Không thể thêm vào giỏ hàng');
+            });
+        }
+    </script>
+}

@@ -1,0 +1,117 @@
+﻿@using SV22T1020114.Models.Sales
+@model OrderViewInfo
+
+@{
+    ViewData["Title"] = $"Chi tiết đơn hàng #{Model?.OrderID}";
+    var details = ViewBag.Details as List<OrderDetailViewInfo> ?? new List<OrderDetailViewInfo>();
+    decimal sum = details.Sum(d => d.TotalPrice);
+}
+
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <h5 class="mb-0"><i class="bi bi-receipt"></i> Chi tiết đơn hàng</h5>
+        <a class="btn btn-sm btn-secondary" href="~/Order/Index">Quay lại</a>
+    </div>
+
+    <div class="card-body">
+        <div class="row mb-3">
+            <div class="col-md-4">
+                <dl class="row mb-0">
+                    <dt class="col-5">Mã đơn</dt>
+                    <dd class="col-7">@Model.OrderID</dd>
+
+                    <dt class="col-5">Ngày đặt</dt>
+                    <dd class="col-7">@Model.OrderTime.ToString("dd/MM/yyyy HH:mm")</dd>
+
+                    <dt class="col-5">Trạng thái</dt>
+                    <dd class="col-7">@Model.Status</dd>
+                </dl>
+            </div>
+
+            <div class="col-md-4">
+                <dl class="row mb-0">
+                    <dt class="col-5">Khách hàng</dt>
+                    <dd class="col-7">@Model.CustomerName</dd>
+
+                    <dt class="col-5">Liên hệ</dt>
+                    <dd class="col-7">@Model.CustomerPhone</dd>
+
+                    <dt class="col-5">Email</dt>
+                    <dd class="col-7">@Model.CustomerEmail</dd>
+                </dl>
+            </div>
+
+            <div class="col-md-4">
+                <dl class="row mb-0">
+                    <dt class="col-5">Giao tới</dt>
+                    <dd class="col-7">
+                        @Model.DeliveryProvince
+                        <div class="text-muted">@Model.DeliveryAddress</div>
+                    </dd>
+
+                    <dt class="col-5">Người giao</dt>
+                    <dd class="col-7">@Model.ShipperName (@Model.ShipperPhone)</dd>
+                </dl>
+            </div>
+        </div>
+
+        <h6 class="mt-3">Mặt hàng</h6>
+        <div class="table-responsive">
+            <table class="table table-bordered table-hover align-middle">
+                <thead class="table-light">
+                    <tr>
+                        <th style="width:60px" class="text-center">#</th>
+                        <th>Tên hàng</th>
+                        <th style="width:100px" class="text-center">ĐVT</th>
+                        <th style="width:100px" class="text-center">SL</th>
+                        <th style="width:140px" class="text-end">Giá bán</th>
+                        <th style="width:160px" class="text-end">Thành tiền</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (details.Count == 0)
+                    {
+                        <tr>
+                            <td colspan="6" class="text-center text-muted">Không có mặt hàng.</td>
+                        </tr>
+                    }
+                    else
+                    {
+                        int i = 0;
+                        foreach (var item in details)
+                        {
+                            <tr>
+                                <td class="text-center">@(++i)</td>
+                                <td>
+                                    <div class="d-flex align-items-center">
+                                        @if (!string.IsNullOrWhiteSpace(item.Photo))
+                                        {
+                                            <img src="~/images/products/@item.Photo" alt="@item.ProductName" class="me-2" style="width:48px;height:48px;object-fit:cover;border-radius:4px;" />
+                                        }
+                                        <div>
+                                            <div>@item.ProductName</div>
+                                            <div class="text-muted small">Mã: @item.ProductID</div>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td class="text-center">@item.Unit</td>
+                                <td class="text-center">@item.Quantity</td>
+                                <td class="text-end">@item.SalePrice.ToString("N0")</td>
+                                <td class="text-end">@item.TotalPrice.ToString("N0")</td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+                @if (details.Count > 0)
+                {
+                    <tfoot>
+                        <tr>
+                            <th colspan="5" class="text-end">Tổng cộng:</th>
+                            <th class="text-end">@sum.ToString("N0")</th>
+                        </tr>
+                    </tfoot>
+                }
+            </table>
+        </div>
+    </div>
+</div>

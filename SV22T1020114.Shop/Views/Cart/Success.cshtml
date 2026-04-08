@@ -1,0 +1,19 @@
+@{
+    Layout = "_Layout";
+    var orderId = ViewBag.OrderID ?? 0;
+}
+
+<div class="container py-4">
+    <div class="card">
+        <div class="card-body text-center">
+            <h4 class="mb-3"><i class="bi bi-check-circle text-success"></i> Thanh toán thành công</h4>
+            <p class="mb-2">Đơn hàng của bạn đã được tạo thành công.</p>
+            <p class="fw-semibold">Mã đơn hàng: <span class="text-primary">@orderId</span></p>
+
+            <div class="mt-4">
+                <a class="btn btn-primary me-2" asp-controller="Order" asp-action="Detail" asp-route-id="@orderId">Xem chi tiết đơn hàng</a>
+                <a class="btn btn-outline-secondary" href="~/">Tiếp tục mua sắm</a>
+            </div>
+        </div>
+    </div>
+</div>

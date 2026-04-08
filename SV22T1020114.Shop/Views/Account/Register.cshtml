@@ -1,0 +1,88 @@
+﻿@model SV22T1020114.Models.Partner.Customer
+@{
+    Layout = null;
+    ViewData["Title"] = "Đăng ký";
+}
+<!doctype html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@ViewData["Title"] - Hieu Shop</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" />
+</head>
+<body class="bg-light">
+    <div class="d-flex align-items-center justify-content-center" style="min-height:100vh;">
+        <div class="card w-100" style="max-width:720px;">
+            <div class="card-body">
+                <h4 class="card-title mb-3 text-center">Tạo tài khoản</h4>
+
+                @if (!string.IsNullOrEmpty(ViewBag.Error as string))
+                {
+                    <div class="alert alert-danger">@ViewBag.Error</div>
+                }
+                @if (!string.IsNullOrEmpty(ViewBag.Message as string))
+                {
+                    <div class="alert alert-success">@ViewBag.Message</div>
+                }
+
+                <form asp-controller="Account" asp-action="Register" method="post" onsubmit="return validateRegister(this)">
+                    @Html.AntiForgeryToken()
+
+                    <div class="mb-3">
+                        <label class="form-label">Họ và tên <span class="text-danger">*</span></label>
+                        <input name="customerName" type="text" class="form-control" placeholder="Họ và tên" required />
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Email <span class="text-danger">*</span></label>
+                        <input name="email" type="email" class="form-control" placeholder="you@example.com" required />
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Mật khẩu <span class="text-danger">*</span></label>
+                        <input name="password" id="password" type="password" class="form-control" minlength="6" placeholder="Tối thiểu 6 ký tự" required />
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Xác nhận mật khẩu <span class="text-danger">*</span></label>
+                        <input name="confirmPassword" id="confirmPassword" type="password" class="form-control" minlength="6" placeholder="Nhập lại mật khẩu" required />
+                        <div id="confirmError" class="text-danger mt-1" style="display:none;">Mật khẩu không khớp.</div>
+                    </div>
+
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <a class="btn btn-outline-secondary" asp-controller="Account" asp-action="Login">Đăng nhập</a>
+                        </div>
+                        <div>
+                            <button type="submit" class="btn btn-primary">Đăng ký</button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        function validateRegister(form) {
+            var pw = document.getElementById('password').value || '';
+            var confirm = document.getElementById('confirmPassword').value || '';
+            var confirmError = document.getElementById('confirmError');
+
+            if (pw.length < 6) {
+                confirmError.style.display = 'none';
+                return true;
+            }
+
+            if (pw !== confirm) {
+                confirmError.style.display = 'block';
+                return false;
+            }
+            confirmError.style.display = 'none';
+            return true;
+        }
+    </script>
+</body>
+</html>

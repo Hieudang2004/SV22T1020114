@@ -1,0 +1,113 @@
+﻿@using SV22T1020114.Models.Common
+@using SV22T1020114.Models.Sales
+@model PagedResult<OrderViewInfo>
+
+@{
+    ViewData["Title"] = "Đơn hàng của tôi";
+    int stt = ((Model?.Page ?? 1) - 1) * (Model?.PageSize ?? 20);
+}
+
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <h5 class="mb-0"><i class="bi bi-receipt"></i> Đơn hàng của tôi</h5>
+    </div>
+
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-bordered table-hover mb-0 align-middle">
+                <thead class="table-light">
+                    <tr>
+                        <th style="width:60px" class="text-center">#</th>
+                        <th style="width:120px">Mã đơn</th>
+                        <th style="width:180px">Ngày đặt</th>
+                        <th>Giao tới</th>
+                        <th style="width:160px">Trạng thái</th>
+                        <th style="width:110px" class="text-center">Chi tiết</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model != null && Model.DataItems != null && Model.DataItems.Count > 0)
+                    {
+                        foreach (var item in Model.DataItems)
+                        {
+                            <tr>
+                                <td class="text-center">@(++stt)</td>
+                                <td>@item.OrderID</td>
+                                <td>@item.OrderTime.ToString("dd/MM/yyyy HH:mm")</td>
+                                <td>
+                                    @item.DeliveryProvince
+                                    @if (!string.IsNullOrWhiteSpace(item.DeliveryAddress))
+                                    {
+                                        <div class="text-muted">@item.DeliveryAddress</div>
+                                    }
+                                </td>
+                                <td class="text-nowrap">
+                                    @if (item.Status == OrderStatusEnum.New)
+                                    {
+                                        <span class="badge bg-warning text-dark">Mới</span>
+                                    }
+                                    else if (item.Status == OrderStatusEnum.Accepted)
+                                    {
+                                        <span class="badge bg-primary">Đã duyệt</span>
+                                    }
+                                    else if (item.Status == OrderStatusEnum.Shipping)
+                                    {
+                                        <span class="badge bg-info text-dark">Đang giao</span>
+                                    }
+                                    else if (item.Status == OrderStatusEnum.Completed)
+                                    {
+                                        <span class="badge bg-success">Hoàn tất</span>
+                                    }
+                                    else if (item.Status == OrderStatusEnum.Cancelled)
+                                    {
+                                        <span class="badge bg-secondary">Bị hủy</span>
+                                    }
+                                    else if (item.Status == OrderStatusEnum.Rejected)
+                                    {
+                                        <span class="badge bg-danger">Bị từ chối</span>
+                                    }
+                                </td>
+                                <td class="text-center text-nowrap">
+                                    <a class="btn btn-sm btn-primary" href="~/Order/Detail/@item.OrderID">
+                                        <i class="bi bi-eye"></i>
+                                    </a>
+                                </td>
+                            </tr>
+                        }
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="6" class="text-center text-muted">Bạn chưa có đơn hàng nào.</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    @if (Model != null && Model.PageCount > 1)
+    {
+        <div class="card-footer d-flex justify-content-center">
+            <ul class="pagination mb-0">
+                @foreach (var p in Model.GetDisplayPages())
+                {
+                    if (p.Page == 0)
+                    {
+                        <li class="page-item disabled"><span class="page-link">...</span></li>
+                    }
+                    else if (p.IsCurrent)
+                    {
+                        <li class="page-item active"><span class="page-link">@p.Page</span></li>
+                    }
+                    else
+                    {
+                        <li class="page-item">
+                            <a class="page-link" href="~/Order/Index?page=@p.Page">@p.Page</a>
+                        </li>
+                    }
+                }
+            </ul>
+        </div>
+    }
+</div>

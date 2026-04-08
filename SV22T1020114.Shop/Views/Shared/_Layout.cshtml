@@ -1,0 +1,220 @@
+﻿@using SV22T1020114.Shop
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@ViewData["Title"] - HieuShop</title>
+
+    <!-- Bootstrap -->
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" />
+    <link rel="stylesheet" href="~/css/account.css" />
+    <style>
+        /* Modern, clean layout tweaks */
+        :root {
+            --brand: #0d6efd;
+            --muted: #6c757d;
+        }
+
+        body {
+            background-color: #f8f9fa;
+            color: #212529;
+        }
+
+        .navbar-brand {
+            font-weight: 700;
+            letter-spacing: .2px;
+        }
+
+        .nav-link {
+            color: rgba(255,255,255,.9) !important;
+        }
+
+        .site-header {
+            background: linear-gradient(90deg, rgba(13,110,253,1) 0%, rgba(58,123,213,1) 100%);
+        }
+
+        .search-input {
+            min-width: 260px;
+            max-width: 420px;
+        }
+
+        .cart-badge {
+            font-size: 11px;
+            min-width: 18px;
+            height: 18px;
+            line-height: 18px;
+        }
+
+        .user-name {
+            font-weight: 600;
+            color: #ffc107;
+        }
+
+        main {
+            padding-top: 28px;
+            padding-bottom: 48px;
+        }
+
+        footer.site-footer {
+            background-color: #fff;
+            border-top: 1px solid #e9ecef;
+        }
+
+        @@media (max-width: 767.98px) {
+            .search-input { min-width: 100%; max-width: 100%; }
+        }
+    </style>
+</head>
+<body>
+    <header class="site-header shadow-sm mb-3">
+        <nav class="navbar navbar-expand-lg navbar-dark container">
+            <a class="navbar-brand d-flex align-items-center" asp-controller="Home" asp-action="Index">
+                <span class="me-2" style="font-size:1.25rem">🛍️</span>
+                <span>HieuShop</span>
+            </a>
+
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarMain"
+                    aria-controls="navbarMain" aria-expanded="false" aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+
+            <div class="collapse navbar-collapse" id="navbarMain">
+        @* evaluate server-side values before emitting markup to avoid Razor-in-attribute parsing issues *@
+        @{
+            // Use ShoppingCartService (server-side session-backed) instead of non-existing CartHelper
+            var cart = SV22T1020114.Shop.ShoppingCartService.GetShoppingCart();
+            var count = cart?.Count ?? 0;
+        }
+
+        <!-- LEFT -->
+        <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+            <li class="nav-item">
+                <a class="nav-link" asp-controller="Product" asp-action="Index">Products</a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" href="javascript:void(0);"
+                   onclick="requireLoginNavigate('@(Url.Action("Index","Order"))', 'Vui lòng đăng nhập để xem đơn hàng.');">
+                    Orders
+                </a>
+            </li>
+        </ul>
+
+        <!-- CENTER: Search -->
+        <form class="d-flex mx-lg-3 my-2 my-lg-0" method="get" asp-controller="Product" asp-action="Index" role="search">
+            <input name="searchValue" class="form-control form-control-sm search-input me-2" type="search" placeholder="Search products, categories..." aria-label="Search" />
+            <button class="btn btn-sm btn-light" type="submit">Search</button>
+        </form>
+
+        <!-- RIGHT -->
+                <ul class="navbar-nav align-items-center ms-auto">
+                    <li class="nav-item me-3">
+                        <a class="nav-link position-relative" asp-controller="Cart" asp-action="Index">
+                            🛒
+                        </a>
+                    </li>
+
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle d-flex align-items-center"
+                           href="#"
+                           id="userMenu"
+                           role="button"
+                           data-bs-toggle="dropdown">
+
+                            <span class="me-2">👤</span>
+
+                            @if (User.Identity != null && User.Identity.IsAuthenticated)
+                            {
+                                <span>@User.Identity.Name</span>
+                            }
+                            else
+                            {
+                                <span>Đăng nhập</span>
+                            }
+                        </a>
+
+                        <ul class="dropdown-menu dropdown-menu-end">
+                            @if (User.Identity != null && User.Identity.IsAuthenticated)
+                            {
+                                <li>
+                                    <a class="dropdown-item" asp-controller="Account" asp-action="Profile">
+                                        Profile
+                                    </a>
+                                </li>
+                                <li>
+                                    <a class="dropdown-item" asp-controller="Order" asp-action="Index">
+                                        My Orders
+                                    </a>
+                                </li>
+                                <li><hr class="dropdown-divider" /></li>
+                                <li>
+                                    <a class="dropdown-item text-danger"
+                                       asp-controller="Account"
+                                       asp-action="Logout">
+                                        Logout
+                                    </a>
+                                </li>
+                            }
+                            else
+                            {
+                                <li>
+                                    <a class="dropdown-item"
+                                       asp-controller="Account"
+                                       asp-action="Login">
+                                        Đăng nhập
+                                    </a>
+                                </li>
+                            }
+                        </ul>
+                    </li>
+                </ul>
+
+    </div>
+        </nav>
+    </header>
+
+    <div class="container-fluid">
+        <main role="main">
+            @RenderBody()
+        </main>
+    </div>
+
+    <footer class="site-footer mt-auto py-4">
+        <div class="container d-flex flex-column flex-md-row align-items-center justify-content-between">
+            <div class="text-muted small">
+                © @DateTime.Now.Year HieuShop — Built with care.
+            </div>
+            <div class="mt-2 mt-md-0">
+                <a class="text-muted me-3" href="#" title="Help">Help</a>
+                <a class="text-muted me-3" href="#" title="Privacy">Privacy</a>
+                <a class="text-muted" href="#" title="Terms">Terms</a>
+            </div>
+        </div>
+    </footer>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js"></script>
+
+    <script>
+        // produce a valid JS boolean using JSON serializer — avoids Razor parsing issues
+        const isAuthenticated = @System.Text.Json.JsonSerializer.Serialize(Context.User?.Identity?.IsAuthenticated == true);
+
+        // Navigate to `url` if authenticated; otherwise show message and redirect to login (with returnUrl)
+        function requireLoginNavigate(url, message) {
+            if (isAuthenticated) {
+                location.href = url;
+                return;
+            }
+
+            alert(message || 'Vui lòng đăng nhập để tiếp tục.');
+            const returnUrl = encodeURIComponent(location.pathname + location.search);
+            location.href = '/Account/Login?returnUrl=' + returnUrl;
+        }
+    </script>
+
+    @RenderSection("Scripts", required: false)
+</body>
+</html>

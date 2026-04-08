@@ -1,0 +1,30 @@
+﻿@model SV22T1020114.Models.Common.PagedResult<SV22T1020114.Models.Catalog.Product>
+@{
+    ViewBag.Title = "Danh sách sản phẩm";
+}
+
+<h2>Danh sách sản phẩm</h2>
+
+@* <form id="frmSearch">
+    <input type="text" name="SearchValue" placeholder="Tìm kiếm..." />
+
+    <button type="submit">Tìm</button>
+</form> *@
+
+<hr />
+
+<div id="searchResult">
+    @Html.Partial("Search", Model)
+</div>
+
+@section scripts {
+    <script>
+        $("#frmSearch").submit(function (e) {
+            e.preventDefault();
+
+            $.get("/Product/Search", $(this).serialize(), function (data) {
+                $("#searchResult").html(data);
+            });
+        });
+    </script>
+}
